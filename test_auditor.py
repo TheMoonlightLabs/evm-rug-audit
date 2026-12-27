@@ -1,5 +1,5 @@
 import unittest
-from auditor import scan_bytecode_selectors, decode_abi_uint, decode_abi_address
+from auditor import scan_bytecode_selectors, scan_solidity_source, decode_abi_uint, decode_abi_address
 
 
 class TestAuditor(unittest.TestCase):
@@ -19,6 +19,11 @@ class TestAuditor(unittest.TestCase):
             "0x1234567890abcdef1234567890abcdef12345678",
         )
 
+
+    def test_detects_spot_balanceof_in_vote(self):
+        sol = "function vote(uint256 id) external { uint256 w = token.balanceOf(msg.sender); }"
+        findings = scan_solidity_source(sol)
+        self.assertTrue(any(f["id"] == "GOV-SPOT-BALANCEOF" and f["severity"] == "CRITICAL" for f in findings))
 
 if __name__ == "__main__":
     unittest.main()
