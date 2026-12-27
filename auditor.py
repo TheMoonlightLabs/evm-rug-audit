@@ -123,6 +123,31 @@ def scan_bytecode_selectors(bytecode_hex: str) -> Dict[str, List[Dict[str, Any]]
     }
 
 
+def scan_solidity_source(source_text: str) -> List[Dict[str, str]]:
+    """Static source-level checks for governance & rug-pull flaws."""
+    findings = []
+    lower = source_text.lower()
+    if "function vote(" in lower and "balanceof(" in lower and "getpastvotes" not in lower and "snapshot" not in lower:
+        findings.append({
+            "severity": "CRITICAL",
+            "id": "GOV-SPOT-BALANCEOF",
+            "detail": "vote() uses spot balanceOf() without snapshot/getPastVotes or token lock, enabling flash-transfer double-voting.",
+        })
+    if "tx.origin" in lower:
+        findings.append({
+            "severity": "HIGH",
+            "id": "AUTH-TX-ORIGIN",
+            "detail": "tx.origin used for authorization (phishing/relayer vulnerability).",
+        })
+    if "delegatecall(" in lower:
+        findings.append({
+            "severity": "HIGH",
+            "id": "PROXY-DELEGATECALL",
+            "detail": "Raw delegatecall() present; verify target immutability and storage layout.",
+        })
+    return findings
+
+
 def check_sourcify(chain_id: int, address: str) -> Dict[str, Any]:
     url = f"https://sourcify.dev/server/check-by-addresses?addresses={address}&chainIds={chain_id}"
     try:
